@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GWA Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple-deep: #2D0A6B;
+    --purple-mid: #5B2FBF;
+    --purple-light: #9B6DFF;
+    --purple-pale: #C9AFFF;
+    --purple-ghost: #EDE6FF;
+    --white: #FFFFFF;
+    --offwhite: #F8F6FF;
+    --gold: #E8C94A;
+    --text-dark: #1A0540;
+    --text-mid: #4A2A8A;
+    --shadow: rgba(91, 47, 191, 0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--offwhite);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--text-dark);
+  }
+
+  /* ─── FLOATING EMOJIS ─── */
+  .emoji-field {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .emoji {
+    position: absolute;
+    font-size: 1.8rem;
+    opacity: 0;
+    animation: floatUp var(--dur, 14s) var(--delay, 0s) infinite ease-in-out;
+    user-select: none;
+  }
+
+  @keyframes floatUp {
+    0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    8%   { opacity: 0.45; }
+    85%  { opacity: 0.35; }
+    100% { transform: translateY(-15vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* ─── SPLASH SCREEN ─── */
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: linear-gradient(135deg, var(--purple-deep) 0%, var(--purple-mid) 55%, var(--purple-light) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.4rem;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  #splash.hide {
+    opacity: 0;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+
+  .splash-cap {
+    font-size: 5rem;
+    animation: splashBounce 1.5s ease infinite alternate;
+  }
+
+  @keyframes splashBounce {
+    from { transform: translateY(0) rotate(-6deg); }
+    to   { transform: translateY(-14px) rotate(6deg); }
+  }
+
+  .splash-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 900;
+    color: var(--white);
+    text-align: center;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .splash-sub {
+    font-size: 1.05rem;
+    color: var(--purple-pale);
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .splash-bar {
+    width: 200px;
+    height: 4px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+  }
+
+  .splash-bar-fill {
+    height: 100%;
+    background: var(--white);
+    border-radius: 99px;
+    animation: barLoad 2s ease forwards;
+  }
+
+  @keyframes barLoad {
+    from { width: 0; }
+    to   { width: 100%; }
+  }
+
+  .splash-dots {
+    display: flex; gap: 8px;
+  }
+
+  .splash-dots span {
+    width: 8px; height: 8px;
+    background: var(--purple-pale);
+    border-radius: 50%;
+    animation: dotPulse 1.2s ease infinite;
+  }
+
+  .splash-dots span:nth-child(2) { animation-delay: .2s; }
+  .splash-dots span:nth-child(3) { animation-delay: .4s; }
+
+  @keyframes dotPulse {
+    0%,100% { transform: scale(1); opacity:.5; }
+    50%      { transform: scale(1.5); opacity:1; }
+  }
+
+  /* ─── MAIN APP ─── */
+  #app {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem 5rem;
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease .3s, transform 0.7s ease .3s;
+  }
+
+  #app.show { opacity: 1; transform: translateY(0); }
+
+  /* ─── HEADER ─── */
+  .app-header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .header-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--purple-mid), var(--purple-light));
+    color: var(--white);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 0.35em 1em;
+    border-radius: 99px;
+    margin-bottom: 1rem;
+  }
+
+  .app-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    color: var(--purple-deep);
+    line-height: 1.1;
+  }
+
+  .app-title span { color: var(--purple-mid); }
+
+  .app-sub {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    color: var(--text-mid);
+    font-weight: 300;
+  }
+
+  /* ─── CARD ─── */
+  .card {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 2.4rem 2.4rem;
+    box-shadow: 0 8px 48px var(--shadow), 0 1px 0 rgba(255,255,255,0.9) inset;
+    width: 100%;
+    max-width: 560px;
+    border: 1px solid rgba(155,109,255,0.14);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--purple-mid), var(--purple-light), var(--gold));
+  }
+
+  /* ─── STEP INDICATORS ─── */
+  .steps {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 2rem;
+    justify-content: center;
+  }
+
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--purple-ghost);
+    transition: all .3s ease;
+  }
+
+  .step-dot.active {
+    width: 28px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--purple-mid), var(--purple-light));
+  }
+
+  .step-dot.done {
+    background: var(--purple-pale);
+  }
+
+  /* ─── FORM ELEMENTS ─── */
+  .section-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--purple-deep);
+    margin-bottom: 0.35rem;
+  }
+
+  .section-hint {
+    font-size: 0.88rem;
+    color: var(--text-mid);
+    margin-bottom: 1.4rem;
+    font-weight: 300;
+  }
+
+  .input-group {
+    position: relative;
+    margin-bottom: 1rem;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-mid);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 0.45rem;
+  }
+
+  input[type="number"], input[type="text"] {
+    width: 100%;
+    padding: 0.85rem 1.1rem;
+    border: 1.5px solid rgba(155,109,255,0.28);
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--text-dark);
+    background: var(--offwhite);
+    transition: border-color .2s, box-shadow .2s, background .2s;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  input:focus {
+    border-color: var(--purple-light);
+    background: var(--white);
+    box-shadow: 0 0 0 4px rgba(155,109,255,0.14);
+  }
+
+  /* ─── SUBJECT ROW ─── */
+  .subject-row {
+    background: var(--offwhite);
+    border: 1.5px solid rgba(155,109,255,0.18);
+    border-radius: 16px;
+    padding: 1.1rem 1.2rem;
+    margin-bottom: 0.85rem;
+    animation: rowIn .35s ease;
+    transition: box-shadow .2s;
+  }
+
+  .subject-row:hover {
+    box-shadow: 0 4px 20px var(--shadow);
+  }
+
+  @keyframes rowIn {
+    from { opacity:0; transform: translateY(10px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .row-header {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--purple-mid);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .row-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.9rem 2rem;
+    border: none;
+    border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .22s ease;
+    letter-spacing: 0.01em;
+    width: 100%;
+    margin-top: 1.2rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--purple-mid) 0%, var(--purple-light) 100%);
+    color: var(--white);
+    box-shadow: 0 4px 20px rgba(91,47,191,0.35);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(91,47,191,0.45);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: var(--purple-ghost);
+    color: var(--purple-mid);
+    margin-top: 0.6rem;
+  }
+
+  .btn-secondary:hover { background: var(--purple-pale); }
+
+  /* ─── RESULT CARD ─── */
+  .result-wrap {
+    text-align: center;
+    animation: resultReveal .6s cubic-bezier(.34,1.56,.64,1) forwards;
+  }
+
+  @keyframes resultReveal {
+    from { opacity:0; transform: scale(.8); }
+    to   { opacity:1; transform: scale(1); }
+  }
+
+  .result-emoji { font-size: 3.5rem; margin-bottom: 0.5rem; }
+
+  .result-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+    margin-bottom: 0.5rem;
+  }
+
+  .result-gwa {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.5rem, 12vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--purple-deep), var(--purple-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+  }
+
+  .result-remark {
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--purple-mid);
+    margin-bottom: 1.8rem;
+  }
+
+  .result-breakdown {
+    background: var(--offwhite);
+    border-radius: 14px;
+    padding: 1.2rem;
+    text-align: left;
+    border: 1px solid rgba(155,109,255,0.18);
+    margin-bottom: 1rem;
+  }
+
+  .breakdown-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+    margin-bottom: 0.9rem;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(155,109,255,0.1);
+    font-size: 0.9rem;
+  }
+
+  .breakdown-row:last-child { border-bottom: none; }
+
+  .breakdown-name { color: var(--text-dark); font-weight: 400; }
+  .breakdown-detail { color: var(--text-mid); font-size: 0.82rem; }
+
+  /* ─── CONFETTI ─── */
+  .confetti-piece {
+    position: fixed;
+    width: 10px; height: 10px;
+    top: -10px;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  @keyframes confettiFall {
+    0%   { transform: translateY(0) rotateZ(0); opacity: 1; }
+    100% { transform: translateY(105vh) rotateZ(720deg); opacity: 0; }
+  }
+
+  /* ─── MISC ─── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(155,109,255,0.2), transparent);
+    margin: 1.5rem 0;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Floating Emojis -->
+<div class="emoji-field" id="emojiField"></div>
+
+<!-- Splash Screen -->
+<div id="splash">
+  <div class="splash-cap">🎓</div>
+  <div class="splash-title">GWA<br>Calculator</div>
+  <div class="splash-sub">General Weighted Average</div>
+  <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  <div class="splash-dots"><span></span><span></span><span></span></div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <header class="app-header">
+    <div class="header-badge">📚 Academic Tool</div>
+    <h1 class="app-title">GWA <span>Calculator</span></h1>
+    <p class="app-sub">Compute your General Weighted Average instantly</p>
+  </header>
+
+  <div class="card">
+    <div class="steps" id="stepDots"></div>
+
+    <!-- Step 1: Subject Count -->
+    <div id="step1">
+      <div class="section-label">How many subjects? 📖</div>
+      <div class="section-hint">Enter the total number of subjects this term.</div>
+      <div class="input-group">
+        <label>Number of Subjects</label>
+        <input type="number" id="subjectCount" min="1" max="20" placeholder="e.g. 6" />
+      </div>
+      <button class="btn btn-primary" onclick="goToStep2()">Continue →</button>
+    </div>
+
+    <!-- Step 2: Subjects Input -->
+    <div id="step2" class="hidden">
+      <div class="section-label">Enter your subjects ✏️</div>
+      <div class="section-hint">Fill in the subject name, units, and grade for each.</div>
+      <div id="subjectFields"></div>
+      <div class="divider"></div>
+      <button class="btn btn-primary" onclick="calculateGWA()">Calculate GWA 🎯</button>
+      <button class="btn btn-secondary" onclick="goToStep1()">← Back</button>
+    </div>
+
+    <!-- Step 3: Result -->
+    <div id="step3" class="hidden">
+      <div class="result-wrap">
+        <div class="result-emoji" id="resultEmoji">🏅</div>
+        <div class="result-label">Your GWA is</div>
+        <div class="result-gwa" id="resultGWA">—</div>
+        <div class="result-remark" id="resultRemark"></div>
+        <div class="result-breakdown">
+          <div class="breakdown-title">📋 Subject Breakdown</div>
+          <div id="breakdownList"></div>
+        </div>
+        <button class="btn btn-primary" onclick="resetAll()">Calculate Again 🔄</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const EMOJIS = ['📚','✏️','🎓','📐','📏','🔬','🧮','📝','🏫','💡','🖊️','📓','🧑‍🎓','🏅','🌟','📊','🔭','🎒','📌','🖋️'];
+  const emojiField = document.getElementById('emojiField');
+
+  // Spawn floating emojis
+  function spawnEmojis() {
+    for (let i = 0; i < 22; i++) {
+      const el = document.createElement('div');
+      el.className = 'emoji';
+      el.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+      el.style.cssText = `
+        left: ${Math.random() * 100}%;
+        --dur: ${10 + Math.random() * 10}s;
+        --delay: ${Math.random() * 12}s;
+        font-size: ${1.2 + Math.random() * 1.4}rem;
+      `;
+      emojiField.appendChild(el);
+    }
+  }
+
+  spawnEmojis();
+
+  // Splash → App transition
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('hide');
+    setTimeout(() => {
+      document.getElementById('splash').style.display = 'none';
+      document.getElementById('app').classList.add('show');
+    }, 850);
+  }, 2600);
+
+  // Step management
+  let totalSubjects = 0;
+  const STEPS = 3;
+
+  function renderDots(active) {
+    const c = document.getElementById('stepDots');
+    c.innerHTML = '';
+    for (let i = 1; i <= STEPS; i++) {
+      const d = document.createElement('div');
+      d.className = 'step-dot' + (i === active ? ' active' : i < active ? ' done' : '');
+      c.appendChild(d);
+    }
+  }
+
+  function goToStep1() {
+    show('step1'); hide('step2'); hide('step3');
+    renderDots(1);
+  }
+
+  function goToStep2() {
+    const val = parseInt(document.getElementById('subjectCount').value);
+    if (!val || val < 1 || val > 20) {
+      shake(document.getElementById('subjectCount'));
+      return;
+    }
+    totalSubjects = val;
+    buildSubjectFields();
+    hide('step1'); show('step2'); hide('step3');
+    renderDots(2);
+  }
+
+  function buildSubjectFields() {
+    const c = document.getElementById('subjectFields');
+    c.innerHTML = '';
+    for (let i = 1; i <= totalSubjects; i++) {
+      c.innerHTML += `
+        <div class="subject-row">
+          <div class="row-header">Subject ${i}</div>
+          <div class="input-group" style="margin-bottom:.6rem">
+            <label>Subject Name</label>
+            <input type="text" id="name${i}" placeholder="e.g. Mathematics" />
+          </div>
+          <div class="row-fields">
+            <div class="input-group" style="margin-bottom:0">
+              <label>Units</label>
+              <input type="number" id="units${i}" min="0.5" step="0.5" placeholder="e.g. 3" />
+            </div>
+            <div class="input-group" style="margin-bottom:0">
+              <label>Grade</label>
+              <input type="number" id="grade${i}" min="0" max="100" step="0.01" placeholder="e.g. 85" />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function calculateGWA() {
+    let sumWG = 0, sumU = 0;
+    const subjects = [];
+    for (let i = 1; i <= totalSubjects; i++) {
+      const name  = document.getElementById(`name${i}`).value.trim() || `Subject ${i}`;
+      const units = parseFloat(document.getElementById(`units${i}`).value);
+      const grade = parseFloat(document.getElementById(`grade${i}`).value);
+      if (isNaN(units) || isNaN(grade) || units <= 0) {
+        shake(document.getElementById(`units${i}`));
+        shake(document.getElementById(`grade${i}`));
+        return;
+      }
+      sumWG += grade * units;
+      sumU  += units;
+      subjects.push({ name, units, grade });
+    }
+    const gwa = (sumWG / sumU).toFixed(3);
+    showResult(gwa, subjects);
+  }
+
+  function showResult(gwa, subjects) {
+    hide('step2'); hide('step1'); show('step3');
+    renderDots(3);
+    document.getElementById('resultGWA').textContent = gwa;
+    const g = parseFloat(gwa);
+    let remark = '', emoji = '🎓';
+    if (g >= 95)       { remark = 'Summa Cum Laude excellence! 🌟'; emoji = '🏆'; }
+    else if (g >= 90)  { remark = 'Outstanding performance! 🌟'; emoji = '🥇'; }
+    else if (g >= 85)  { remark = 'Very Good — keep it up! 💪'; emoji = '🎖️'; }
+    else if (g >= 80)  { remark = 'Good standing! 📘'; emoji = '😊'; }
+    else if (g >= 75)  { remark = 'Passing — room to grow! 📖'; emoji = '📚'; }
+    else               { remark = 'Keep studying, you can do it! ✊'; emoji = '💡'; }
+    document.getElementById('resultEmoji').textContent = emoji;
+    document.getElementById('resultRemark').textContent = remark;
+    const bl = document.getElementById('breakdownList');
+    bl.innerHTML = subjects.map(s => `
+      <div class="breakdown-row">
+        <span class="breakdown-name">${s.name}</span>
+        <span class="breakdown-detail">${s.units} unit${s.units !== 1 ? 's' : ''} · Grade: ${s.grade}</span>
+      </div>
+    `).join('');
+    if (g >= 80) launchConfetti();
+  }
+
+  function resetAll() {
+    document.getElementById('subjectCount').value = '';
+    document.getElementById('subjectFields').innerHTML = '';
+    goToStep1();
+  }
+
+  // Utility
+  function show(id) { document.getElementById(id).classList.remove('hidden'); }
+  function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+  function shake(el) {
+    el.style.animation = 'none';
+    el.style.borderColor = '#e05050';
+    setTimeout(() => { el.style.borderColor = ''; }, 1200);
+  }
+
+  // Confetti
+  function launchConfetti() {
+    const colors = ['#5B2FBF','#9B6DFF','#C9AFFF','#E8C94A','#FFFFFF','#2D0A6B'];
+    for (let i = 0; i < 70; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.cssText = `
+        left: ${Math.random() * 100}vw;
+        background: ${colors[Math.floor(Math.random() * colors.length)]};
+        width: ${6 + Math.random() * 8}px;
+        height: ${6 + Math.random() * 8}px;
+        border-radius: ${Math.random() > .5 ? '50%' : '2px'};
+        animation-duration: ${1.8 + Math.random() * 2.2}s;
+        animation-delay: ${Math.random() * .8}s;
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+  }
+
+  // Init
+  renderDots(1);
+</script>
+</body>
+</html>
